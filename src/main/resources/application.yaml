@@ -1,0 +1,101 @@
+spring:
+  application:
+    name: maritime-auth-service
+    version: 1.0.0
+
+  # ===================== DATABASE CONFIGURATION =====================
+  # Connected to Docker Compose PostgreSQL service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/logistics_db
+    driver-class-name: org.postgresql.Driver
+    username: admin
+    password: portpassword123
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      auto-commit: true
+
+  # ===================== JPA/HIBERNATE CONFIGURATION =====================
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update  # Change to 'validate' in production
+    properties:
+      hibernate:
+        format_sql: true
+        use_sql_comments: true
+        jdbc:
+          batch_size: 20
+          fetch_size: 50
+          use_scrollable_resultset: true
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+    show-sql: false  # Set to true for SQL debugging
+    open-in-view: false
+
+  # ===================== KAFKA CONFIGURATION =====================
+  # Connected to Docker Compose Kafka service
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+    consumer:
+      bootstrap-servers: localhost:9092
+      group-id: maritime-auth-service
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+      auto-offset-reset: earliest
+
+  # ===================== JACKSON CONFIGURATION =====================
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    default-property-inclusion: non_null
+
+# ===================== JWT CONFIGURATION =====================
+jwt:
+  secret: d2VsY29tZXRvbWFyaXRpbWVwb3J0bG9naXN0aWNzYXV0aHNlcnZpY2VzZWNyZXRrZXk0Mzg=
+  expiration: 3600000  # 1 hour in milliseconds
+  refresh-expiration: 604800000  # 7 days in milliseconds
+
+# ===================== SERVER CONFIGURATION =====================
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  error:
+    include-message: always
+    include-binding-errors: always
+
+# ===================== LOGGING CONFIGURATION =====================
+logging:
+  level:
+    root: INFO
+    com.maritime.auth: DEBUG
+    org.springframework.web: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+  file:
+    name: logs/maritime-auth-service.log
+    max-size: 10MB
+    max-history: 30
+
+# ===================== MANAGEMENT/ACTUATOR CONFIGURATION =====================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized

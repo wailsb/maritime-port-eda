@@ -1,0 +1,45 @@
+# 1. Define the version (optional in modern Docker, but good practice)
+name: maritime-port-infra
+
+services:
+  # --- THE DATABASE ---
+  db-postgres:
+    image: postgres:15-alpine             # The "OS" image from Docker Hub
+    container_name: port-db               # A friendly name for your terminal
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: portpassword123  # Secrets for the DB
+      POSTGRES_DB: logistics_db
+    ports:
+      - "5432:5432"                       # [Host Port] : [Container Port]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Persistence
+    networks:
+      - port-network
+
+  # --- THE EVENT BUS (KAFKA) ---
+  # In 2026, we use "KRaft" mode (no Zookeeper needed, much simpler!)
+  kafka-broker:
+    image: bitnami/kafka:3.6
+    container_name: port-kafka
+    ports:
+      - "9092:9092"
+    environment:
+      - KAFKA_CFG_NODE_ID=0
+      - KAFKA_CFG_PROCESS_ROLES=controller,broker
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      - KAFKA_CFG_CONTROLLER_QUORUM_VOTERS=0@kafka-broker:9093
+      - KAFKA_CFG_CONTROLLER_LISTENER_NAMES=CONTROLLER
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092
+    networks:
+      - port-network
+
+# 2. Define the "Hard Drives"
+volumes:
+  postgres_data: # This creates a folder managed by Docker to save your DB info
+
+# 3. Define the "Private Network"
+networks:
+  port-network:
+    driver: bridge
